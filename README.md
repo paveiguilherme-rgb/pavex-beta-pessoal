@@ -1,6 +1,13 @@
-# PAVEX — Beta privado
+# PAVEX — app pessoal
 
-Cloudflare Workers via GitHub. Nome: `pavex-beta-pessoal`. Branch: `main`. Diretório raiz: `/`. Build: vazio. Deploy: `npx wrangler deploy`. Após publicar, adicione `PAVEX_PASSWORD` como segredo de execução em Settings > Variables and Secrets, com senha aleatória de pelo menos 20 caracteres. Sem segredo o app bloqueia acesso. Não coloque backups ou senhas neste repositório.
+Código do app de treino PAVEX, publicado por Cloudflare Workers. Repositório: `pavex-beta-pessoal`; branch: `main`; diretório raiz: `/`; Worker: `pavex-beta-pessoal`.
 
+## Acesso e dados
 
-O código não contém registros pessoais ou cargas individuais. Importe seu backup privado em Dados. Nunca inclua o backup no GitHub.
+O app não solicita senha. Os registros de treino ficam armazenados localmente no navegador ou aparelho e não são sincronizados com o servidor. Exporte backups regularmente e não inclua backups ou dados pessoais neste repositório.
+
+Não é necessário configurar o segredo `PAVEX_PASSWORD`.
+
+## Publicação
+
+A configuração do Worker está em `wrangler.jsonc`. O comando de publicação é `npx wrangler deploy`.
