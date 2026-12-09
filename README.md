@@ -4,7 +4,7 @@ Código do app de treino PAVEX, publicado por Cloudflare Workers. Repositório: 
 
 ## Acesso e dados
 
-O app não solicita senha. Os registros de treino ficam armazenados localmente no navegador ou aparelho e não são sincronizados com o servidor. Exporte backups regularmente e não inclua backups ou dados pessoais neste repositório.
+O app não solicita senha. Os registros de treino ficam armazenados localmente no navegador ou aparelho e não são sincronizados com o servidor. A exportação é opcional: use para cópia de segurança ou transferência para outro aparelho. Não inclua backups ou dados pessoais neste repositório.
 
 Não é necessário configurar o segredo `PAVEX_PASSWORD`.
 
