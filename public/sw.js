@@ -1,0 +1,5 @@
+const CACHE='pavex-beta-1-2-public';
+const assets=['/index.html','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const path of assets){const r=await fetch(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok||r.headers.get('X-Pavex-Asset')!=='1')throw Error('Acesso necessário');await c.put(path,r)}await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k.startsWith('pavex-'))await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||(!assets.includes(u.pathname)&&u.pathname!=='/'))return;e.respondWith((async()=>{try{const r=await fetch(e.request);if(r.ok&&r.headers.get('X-Pavex-Asset')==='1'){const c=await caches.open(CACHE);await c.put(u.pathname==='/'?'/index.html':u.pathname,r.clone())}return r}catch(err){const c=await caches.open(CACHE);return await c.match(u.pathname==='/'?'/index.html':u.pathname)||Response.error()}})())});
