@@ -1,22 +1,35 @@
-const enc=new TextEncoder();
-const cookieName='__Host-pavex';
-const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow, noarchive','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"};
-async function same(a,b){const x=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(a))),y=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(b)));let v=0;for(let i=0;i<x.length;i++)v|=x[i]^y[i];return v===0}
-async function sign(secret,body){const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64(await crypto.subtle.sign('HMAC',key,enc.encode('pavex-auth-v1:'+body)))}
-async function authorized(req,secret){const raw=(req.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookieName+'='))?.slice(cookieName.length+1);if(!raw)return false;const parts=raw.split('.');if(parts.length!==3)return false;const [exp,nonce,mac]=parts;if(!/^\d+$/.test(exp)||Number(exp)<=Date.now()/1000||!/^[A-Za-z0-9_-]{22}$/.test(nonce))return false;return same(mac,await sign(secret,exp+'.'+nonce))}
-function login(message='',status=200){return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PAVEX · Acesso privado</title><style>body{background:#141414;color:#f4f4f4;font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center}main{width:min(340px,85vw)}h1{font-size:58px;letter-spacing:-4px;margin:0;color:#d0fa65}p{color:#bbb}input,button{font:inherit;width:100%;box-sizing:border-box;padding:15px;border-radius:12px;margin:8px 0}input{background:#222;color:white;border:1px solid #555}button{border:0;background:#d0fa65;color:#151515;font-weight:700}small{color:#bbb}</style><main><small>BETA PRIVADO</small><h1>pavex.</h1><p>Seu treino. Sua evolução.</p><form method="post" action="/login"><label for="pass">Senha de acesso</label><input id="pass" name="password" type="password" autocomplete="current-password" required maxlength="512"><button>Entrar</button></form><p role="alert">${message}</p><small>Uso pessoal · Dados de treino ficam no aparelho.</small></main></html>`,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})}
-export default {async fetch(req,env){const secret=env.PAVEX_PASSWORD; if(typeof secret!=='string'||secret.length<20)return new Response('Acesso não configurado.',{status:503,headers});const url=new URL(req.url);
-if(url.pathname==='/login'&&req.method==='POST'){
- if(req.headers.get('Origin')!==url.origin)return new Response('Origem inválida.',{status:403,headers});
- if(Number(req.headers.get('Content-Length')||0)>4096)return new Response('Pedido grande demais.',{status:413,headers});
- let pwd;try{pwd=(await req.formData()).get('password')}catch{return login('Não foi possível ler a senha.',400)}
- if(typeof pwd!=='string'||pwd.length>512||!await same(pwd,secret))return login('Senha incorreta.',401);
- const body=Math.floor(Date.now()/1000+30*86400)+'.'+b64(crypto.getRandomValues(new Uint8Array(16)));const token=body+'.'+await sign(secret,body);
- return new Response(null,{status:303,headers:{...headers,Location:'/index.html','Set-Cookie':`${cookieName}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000`}})
-}
-if(!await authorized(req,secret))return req.method==='GET'&&(url.pathname==='/'||url.pathname==='/index.html'||url.pathname==='/login')?login():new Response('Acesso restrito.',{status:401,headers});
-if(url.pathname==='/'&&req.method==='GET')return new Response(null,{status:302,headers:{...headers,Location:'/index.html'}});
-if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Método não permitido.',{status:405,headers});
-const response=await env.ASSETS.fetch(req);const out=new Response(response.body,response);for(const [k,v] of Object.entries(headers))out.headers.set(k,v);if(response.ok)out.headers.set('X-Pavex-Asset','1');return out;
-}};
+const headers = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+};
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return new Response('Método não permitido.', { status: 405, headers });
+    }
+
+    if (url.pathname === '/' && req.method === 'GET') {
+      return new Response(null, {
+        status: 302,
+        headers: { ...headers, Location: '/index.html' }
+      });
+    }
+
+    const response = await env.ASSETS.fetch(req);
+    const out = new Response(response.body, response);
+
+    for (const [name, value] of Object.entries(headers)) {
+      out.headers.set(name, value);
+    }
+
+    if (response.ok) out.headers.set('X-Pavex-Asset', '1');
+    return out;
+  }
+};
