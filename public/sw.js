@@ -1,4 +1,4 @@
-const CACHE='pavex-beta-1-6-live-edit-workout';
+const CACHE='pavex-beta-1-7-live-edit-workout';
 const assets=['/index.html','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);for(const path of assets){const r=await fetch(path,{credentials:'same-origin',cache:'no-store'});if(!r.ok||r.headers.get('X-Pavex-Asset')!=='1')throw Error('Acesso necessário');await c.put(path,r)}await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&k.startsWith('pavex-'))await caches.delete(k);await self.clients.claim()})()));
